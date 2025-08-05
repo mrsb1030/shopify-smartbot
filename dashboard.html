@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SmartBot VA Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      overflow: hidden;
+    }
+    .card {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+      border-radius: 1rem;
+      padding: 2rem;
+      max-width: 700px;
+      margin: 3rem auto;
+      color: white;
+    }
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 1rem 0;
+      font-size: 1rem;
+    }
+    input[type="checkbox"], input[type="number"] {
+      margin-left: 1rem;
+    }
+    button {
+      margin-top: 2rem;
+      padding: 0.5rem 1rem;
+      font-size: 1rem;
+      background-color: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 0.5rem;
+      cursor: pointer;
+    }
+    .success {
+      color: lightgreen;
+      font-size: 0.9rem;
+      margin-top: 1rem;
+    }
+    canvas#bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg"></canvas>
+  <div class="card">
+    <h1>🧠 SmartBot VA</h1>
+    <form id="ruleForm">
+      <label><span>High-Value Order Alert (£)</span><input type="number" name="highValueThreshold" value="200"></label>
+      <label><span>Repeat Buyer Order Count</span><input type="number" name="repeatBuyerCount" value="2"></label>
+      <label><span>Abandoned Cart Alert (£)</span><input type="number" name="abandonedCartValue" value="150"></label>
+      <label><span>Daily Sales Alert if below (£)</span><input type="number" name="dailySalesMin" value="100"></label>
+
+      <label><span>Enable Express Shipping Alert</span><input type="checkbox" name="expressShipping" checked></label>
+      <label><span>Enable Urgent Shipping Tag</span><input type="checkbox" name="urgentShipping" checked></label>
+      <label><span>Enable Repeat Buyer Tag</span><input type="checkbox" name="repeatBuyer" checked></label>
+      <label><span>Enable VIP Tag</span><input type="checkbox" name="vipTag" checked></label>
+      <label><span>Enable Wholesale Tag</span><input type="checkbox" name="wholesaleCode" checked></label>
+      <label><span>Enable Weekly Summary</span><input type="checkbox" name="weeklySummary" checked></label>
+
+      <button type="submit">Save Settings</button>
+      <p class="success" id="successMsg" style="display:none">✅ Settings saved</p>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById('ruleForm');
+    const successMsg = document.getElementById('successMsg');
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const data = new FormData(form);
+      const payload = {
+        toggles: {},
+        values: {}
+      };
+
+      for (let [key, value] of data.entries()) {
+        if (form.elements[key].type === 'checkbox') {
+          payload.toggles[key] = form.elements[key].checked;
+        } else {
+          payload.values[key] = parseFloat(value);
+        }
+      }
+
+      fetch('/update-rule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(() => {
+        successMsg.style.display = 'block';
+        setTimeout(() => successMsg.style.display = 'none', 2000);
+      });
+    });
+  </script>
+
+  <script>
+    const canvas = document.getElementById('bg');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const mouse = { x: null, y: null };
+    window.addEventListener('mousemove', e => {
+      mouse.x = e.x;
+      mouse.y = e.y;
+    });
+
+    const particles = Array.from({ length: 100 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 2 + 1,
+      dx: (Math.random() - 0.5),
+      dy: (Math.random() - 0.5)
+    }));
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.x += p.dx;
+        p.y += p.dy;
+
+        if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(173, 216, 230, 0.3)';
+        ctx.fill();
+
+        const dist = Math.hypot(mouse.x - p.x, mouse.y - p.y);
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(mouse.x, mouse.y);
+          ctx.strokeStyle = `rgba(173, 216, 230, ${1 - dist / 120})`;
+          ctx.stroke();
+        }
+      });
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+  </script>
+</body>
+</html>

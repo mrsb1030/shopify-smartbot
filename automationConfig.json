@@ -1,0 +1,17 @@
+{
+  "highValueThreshold": 200,
+  "repeatBuyerCount": 2,
+  "abandonedCartValue": 150,
+  "dailySalesMin": 100,
+  "toggles": {
+    "highValue": true,
+    "expressShipping": true,
+    "repeatBuyer": true,
+    "abandonedCart": true,
+    "dailySales": true,
+    "urgentShipping": true,
+    "vipTag": true,
+    "wholesaleCode": true,
+    "weeklySummary": true
+  }
+}
